@@ -32,10 +32,14 @@ param(
     [string]$DataDir = (Join-Path $env:ProgramData 'KodeWeb Explorer'),
 
     # Dá ao serviço permissão de leitura e escrita na pasta informada em -Files
-    [switch]$GrantAccess
+    [switch]$GrantAccess,
+
+    # Grava tudo o que aparece na tela neste arquivo (usado pelo instalador)
+    [string]$LogFile
 )
 
 $ErrorActionPreference = 'Stop'
+if ($LogFile) { Start-Transcript -LiteralPath $LogFile -Force | Out-Null }
 
 $ServiceId = 'KodeWebExplorer'
 # Conta própria do serviço, criada pelo Windows: sem senha e sem privilégios de administrador
@@ -229,6 +233,7 @@ function Remove-ExistingService {
     }
 }
 
+try {
 switch ($Action) {
     'run' {
         Assert-Package
@@ -302,3 +307,9 @@ switch ($Action) {
         if ($svc) { Write-Host "Serviço: $($svc.Status)" } else { Write-Host 'Serviço não instalado.' }
     }
 }
+} catch {
+    Write-Host "ERRO: $($_.Exception.Message)"
+    if ($LogFile) { Stop-Transcript | Out-Null }
+    exit 1
+}
+if ($LogFile) { Stop-Transcript | Out-Null }
