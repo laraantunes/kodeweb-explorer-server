@@ -1,5 +1,5 @@
 ; KodeWeb Explorer Server - instalador do Windows (Inno Setup 6)
-; Compile depois de "npm run build": ISCC /DAppVersion=0.1.0 windows\installer.iss
+; Compile depois de "npm run build": ISCC /DAppVersion=1.0.0 windows\installer.iss
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
