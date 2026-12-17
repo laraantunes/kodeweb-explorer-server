@@ -230,7 +230,7 @@ begin
   if AccessPage.SelectedValueIndex = 1 then Params := Params + ' -LocalOnly';
   Exec('powershell.exe', Params, '', SW_HIDE, ewWaitUntilTerminated, Code);
   Messages := ReadLog(LogFile);
-  FileCopy(LogFile, ExpandConstant('{commonappdata}\KodeWeb Explorer\logs\install.log'), False);
+  CopyFile(LogFile, ExpandConstant('{commonappdata}\KodeWeb Explorer\logs\install.log'), False);
   if Code <> 0 then
     MsgBox('Os arquivos foram copiados, mas o serviço não foi iniciado.' + #13#10#13#10 + Messages + #13#10 +
       'O registro completo está em ' + ExpandConstant('{commonappdata}\KodeWeb Explorer\logs\install.log'), mbError, MB_OK)

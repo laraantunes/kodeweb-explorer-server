@@ -2,7 +2,7 @@
 
 O [KodeWeb Explorer](https://github.com/laraantunes/kodewebexplorer) como serviço do sistema, com o [FrankenPHP](https://frankenphp.dev) embutido. Não precisa de XAMPP, Apache nem PHP instalado: o Explorer inicia com o computador e fica disponível pelo navegador na rede local ou por um túnel, como o [Tailscale](https://tailscale.com).
 
-> **Estado:** em desenvolvimento. O pacote para Windows funciona com o script `server.ps1`, ainda sem instalador. O Linux está nos planos.
+> **Estado:** em desenvolvimento. Windows com instalador, ainda em testes. O Linux está nos planos.
 
 ## O que vem no pacote
 
@@ -28,6 +28,14 @@ node scripts/build.mjs --app ../kodeweb-explorer   # usa a sua cópia local do E
 O resultado fica em `build/win32-x64/`.
 
 ## Windows
+
+### Instalador
+
+O GitHub Actions gera `KodeWeb-Explorer-Server-Setup-<versão>.exe` a cada push (artefato **windows-installer**) e o publica na release quando uma tag `v*` é criada. O assistente pergunta a pasta dos arquivos, o tipo de acesso (rede local ou somente este computador) e a porta, instala o Microsoft Visual C++ Redistributable se faltar e inicia o serviço. Para atualizar, execute o instalador novo: as respostas anteriores vêm preenchidas e os dados são mantidos.
+
+O instalador não tem assinatura digital. Na primeira execução, o Windows pode mostrar "O Windows protegeu o computador": clique em **Mais informações** e em **Executar assim mesmo**.
+
+### Script
 
 Requisitos: Windows 10 ou mais novo, x64, e o [Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe), que costuma já estar instalado.
 
