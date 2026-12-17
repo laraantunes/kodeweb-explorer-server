@@ -1,0 +1,27 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+	frankenphp
+}
+
+http://:{$KWX_PORT} {
+	bind {$KWX_BIND}
+
+	root * "{$KWX_APP}"
+
+	# Same protection as the app's .htaccess, which only Apache reads
+	@blocked {
+		path */.* /data /data/* /templates/* *.log *.bak *.enc *.md /Dockerfile /docker-compose.yml
+	}
+	respond @blocked 403
+
+	# PHP reads "X_Forwarded_For" and "X-Forwarded-For" as the same header. Proxies only clean the
+	# second one, so the other spellings could be used to fake an address and escape the login limit.
+	request_header -X_Forwarded_For
+	request_header -X-Forwarded_For
+	request_header -X_Forwarded-For
+
+	encode zstd br gzip
+	php_server
+}

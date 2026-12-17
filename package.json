@@ -1,0 +1,11 @@
+{
+  "name": "kodeweb-explorer-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "KodeWeb Explorer as a system service, with FrankenPHP embedded",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  }
+}
