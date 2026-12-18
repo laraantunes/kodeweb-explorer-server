@@ -8,7 +8,7 @@ O [KodeWeb Explorer](https://github.com/laraantunes/kodewebexplorer) como servi�
 
 | Pasta | Conteúdo |
 |---|---|
-| `app/` | KodeWeb Explorer (v2.10.0-ex ou mais novo) |
+| `app/` | KodeWeb Explorer (v3.0.0-ex ou mais novo, com o Modo TV) |
 | `runtime/` | FrankenPHP (PHP + servidor web Caddy) |
 | `config/` | `Caddyfile` e `php.ini` |
 | `service/` | [WinSW](https://github.com/winsw/winsw), que registra o serviço no Windows |
