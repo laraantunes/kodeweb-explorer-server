@@ -1,6 +1,6 @@
 {
   "name": "kodeweb-explorer-server",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "KodeWeb Explorer as a system service, with FrankenPHP embedded",
   "license": "MIT",
