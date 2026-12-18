@@ -1,0 +1,93 @@
+name: Explorer release
+
+# Cada release do KodeWeb Explorer (vX.Y.Z-ex) gera uma release do Server: o versions.json passa a
+# apontar para o .zip novo (com o SHA-256 informado pelo GitHub), o package.json sobe um patch e a
+# tag nova é compilada e publicada pelo build.yml. Os Servers instalados se atualizam pela release.
+on:
+  repository_dispatch:
+    types: [explorer-release]
+  workflow_dispatch:
+    inputs:
+      explorer:
+        description: 'Release do KodeWeb Explorer, como v3.0.1-ex'
+        type: string
+        required: true
+
+permissions:
+  contents: write
+
+# Duas releases do Explorer seguidas viram duas releases do Server, uma depois da outra
+concurrency:
+  group: server-release
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.bump.outputs.tag }}
+      explorer: ${{ steps.explorer.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Read the Explorer release
+        id: explorer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ github.event.client_payload.version || inputs.explorer }}
+        run: |
+          if ! [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Versão do Explorer inválida: '$VERSION'"
+            exit 1
+          fi
+          ASSET=$(gh api "repos/laraantunes/kodewebexplorer/releases/tags/$VERSION" \
+            --jq '.assets[] | select(.name == "kodeweb-explorer-release.zip") | [.browser_download_url, (.digest // "")] | @tsv')
+          URL=$(cut -f1 <<< "$ASSET")
+          SHA=$(cut -f2 <<< "$ASSET"); SHA="${SHA#sha256:}"
+          if [ -z "$URL" ]; then
+            echo "::error::A release $VERSION do Explorer não tem o kodeweb-explorer-release.zip"
+            exit 1
+          fi
+          # Sem o digest na API, calcula o SHA-256 do próprio arquivo
+          if [ -z "$SHA" ]; then
+            curl -fsSL "$URL" -o explorer.zip
+            SHA=$(sha256sum explorer.zip | cut -d' ' -f1)
+            rm explorer.zip
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Bump versions.json and package.json, tag and push
+        id: bump
+        env:
+          VERSION: ${{ steps.explorer.outputs.version }}
+          URL: ${{ steps.explorer.outputs.url }}
+          SHA: ${{ steps.explorer.outputs.sha256 }}
+        run: |
+          CURRENT=$(jq -r '.explorer.version' versions.json)
+          if [ "$CURRENT" = "$VERSION" ]; then
+            echo "O Server já usa o Explorer $VERSION; nenhuma release nova."
+            exit 0
+          fi
+          jq --indent 2 --arg v "$VERSION" --arg u "$URL" --arg s "$SHA" \
+            '.explorer = {version: $v, url: $u, sha256: $s}' versions.json > versions.tmp && mv versions.tmp versions.json
+          NEW=$(npm version patch --no-git-tag-version | sed 's/^v//')
+          TAG="v$NEW"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add versions.json package.json
+          git commit -m "chore: bump to $TAG with KodeWeb Explorer $VERSION"
+          git tag "$TAG"
+          git push origin HEAD:main "$TAG"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: bump
+    if: needs.bump.outputs.tag != ''
+    uses: ./.github/workflows/build.yml
+    with:
+      tag: ${{ needs.bump.outputs.tag }}
+      explorer: ${{ needs.bump.outputs.explorer }}

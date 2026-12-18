@@ -5,6 +5,18 @@ on:
     branches: [main]
     tags: ['v*']
   workflow_dispatch:
+  # Chamado pelo explorer-release.yml depois de criar a tag: a tag enviada com o GITHUB_TOKEN
+  # não dispara este workflow sozinha.
+  workflow_call:
+    inputs:
+      tag:
+        description: 'Tag a compilar e publicar, como v1.0.2'
+        type: string
+        required: true
+      explorer:
+        description: Versão do KodeWeb Explorer incluída, para a descrição da release
+        type: string
+        required: false
 
 permissions:
   contents: write
@@ -14,6 +26,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       - uses: actions/setup-node@v4
         with:
@@ -40,9 +54,11 @@ jobs:
           if-no-files-found: error
 
       - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: inputs.tag || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          name: KodeWeb Explorer Server ${{ github.ref_name }}
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: KodeWeb Explorer Server ${{ inputs.tag || github.ref_name }}
+          body: ${{ inputs.explorer && format('Inclui o KodeWeb Explorer {0}.', inputs.explorer) || '' }}
           generate_release_notes: true
           files: build/KodeWeb-Explorer-Server-Setup-*.exe

@@ -27,6 +27,14 @@ node scripts/build.mjs --app ../kodeweb-explorer   # usa a sua cópia local do E
 
 O resultado fica em `build/win32-x64/`.
 
+## Releases
+
+Cada release do KodeWeb Explorer gera uma release do Server sozinha: o workflow do Explorer envia o evento `explorer-release` para este repositório, e o `explorer-release.yml` aponta o `versions.json` para o `.zip` novo (com o SHA-256 informado pelo GitHub), sobe a versão de correção do `package.json` (1.0.1 → 1.0.2), cria a tag e publica o instalador pelo `build.yml`. Os Servers instalados recebem a versão nova pela atualização automática.
+
+- O repositório do Explorer precisa do secret `SERVER_RELEASE_TOKEN`: um token do GitHub com permissão **Contents: Read and write** neste repositório. Sem ele, o disparo é pulado.
+- Para repetir à mão: **Actions › Explorer release › Run workflow**, com a versão do Explorer (como `v3.0.1-ex`). Se o `versions.json` já usa essa versão, nada é publicado.
+- Mudanças só do Server continuam com tag manual (`vX.Y.Z`), que o `build.yml` compila e publica.
+
 ## Windows
 
 ### Instalador
