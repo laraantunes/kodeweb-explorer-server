@@ -58,6 +58,7 @@ var
   FilesPage: TInputDirWizardPage;
   AccessPage: TInputOptionWizardPage;
   PortPage: TInputQueryWizardPage;
+  UpdatePage: TInputOptionWizardPage;
   DownloadPage: TDownloadWizardPage;
 
 function GetPort(Param: String): String;
@@ -90,6 +91,14 @@ begin
   PortPage.Add('Porta:', False);
   PortPage.Values[0] := GetPreviousData('Port', '8082');
 
+  UpdatePage := CreateInputOptionPage(PortPage.ID,
+    'Atualizações', 'O KodeWeb Explorer Server pode se atualizar sozinho?',
+    'Uma vez por dia, de madrugada, e alguns minutos depois de ligar o computador, o Server procura uma versão nova ' +
+    'e a instala sem abrir janelas. Se a versão nova não responder, a anterior volta. ' +
+    'Também é possível atualizar a qualquer momento pelo botão Atualizar do Explorer.', False, False);
+  UpdatePage.Add('Atualizar automaticamente');
+  UpdatePage.Values[0] := GetPreviousData('AutoUpdate', '1') <> '0';
+
   DownloadPage := CreateDownloadPage(SetupMessage(msgWizardPreparing), SetupMessage(msgPreparingDesc), nil);
 end;
 
@@ -101,6 +110,10 @@ begin
   SetPreviousData(PreviousDataKey, 'Files', FilesPage.Values[0]);
   SetPreviousData(PreviousDataKey, 'Access', Access);
   SetPreviousData(PreviousDataKey, 'Port', GetPort(''));
+  if UpdatePage.Values[0] then
+    SetPreviousData(PreviousDataKey, 'AutoUpdate', '1')
+  else
+    SetPreviousData(PreviousDataKey, 'AutoUpdate', '0');
 end;
 
 function NeedsVCRedist: Boolean;
@@ -176,12 +189,14 @@ end;
 function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoTypeInfo,
   MemoComponentsInfo, MemoGroupInfo, MemoTasksInfo: String): String;
 var
-  Access: String;
+  Access, Updates: String;
 begin
   if AccessPage.SelectedValueIndex = 1 then Access := 'somente este computador' else Access := 'rede local';
+  if UpdatePage.Values[0] then Updates := 'automáticas' else Updates := 'somente pelo botão Atualizar do Explorer';
   Result := MemoDirInfo + NewLine + NewLine +
     'Pasta dos arquivos:' + NewLine + Space + FilesPage.Values[0] + NewLine + NewLine +
     'Acesso:' + NewLine + Space + Access + ', porta ' + GetPort('') + NewLine + NewLine +
+    'Atualizações:' + NewLine + Space + Updates + NewLine + NewLine +
     'Dados do Explorer (usuário, configurações, Lixeira):' + NewLine + Space + ExpandConstant('{commonappdata}\KodeWeb Explorer');
   if NeedsVCRedist then
     Result := Result + NewLine + NewLine + 'Também será instalado:' + NewLine + Space + 'Microsoft Visual C++ Redistributable (x64)';
@@ -243,6 +258,7 @@ begin
     ' install -Files ' + QuotePathArg(FilesPage.Values[0]) + ' -Port ' + GetPort('') +
     ' -LogFile ' + QuotePathArg(LogFile);
   if AccessPage.SelectedValueIndex = 1 then Params := Params + ' -LocalOnly';
+  if not UpdatePage.Values[0] then Params := Params + ' -NoAutoUpdate';
   Exec('powershell.exe', Params, '', SW_HIDE, ewWaitUntilTerminated, Code);
   Messages := ReadLog(LogFile);
   CopyFile(LogFile, ExpandConstant('{commonappdata}\KodeWeb Explorer\logs\install.log'), False);

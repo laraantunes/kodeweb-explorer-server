@@ -4,8 +4,8 @@
 
 .DESCRIPTION
   run        Roda nesta janela, sem instalar nada (Ctrl+C encerra).
-  install    Instala e inicia o serviço. Repetir o comando atualiza a configuração e mantém os dados.
-  uninstall  Remove o serviço e a regra de firewall. Os dados e os seus arquivos continuam no disco.
+  install    Instala e inicia o serviço e a tarefa de atualização. Repetir o comando atualiza a configuração e mantém os dados.
+  uninstall  Remove o serviço, a tarefa de atualização e a regra de firewall. Os dados e os seus arquivos continuam no disco.
   start, stop, restart, status
 
 .EXAMPLE
@@ -35,7 +35,10 @@ param(
     [switch]$GrantAccess,
 
     # Grava tudo o que aparece na tela neste arquivo (usado pelo instalador)
-    [string]$LogFile
+    [string]$LogFile,
+
+    # Não atualiza sozinho (a tarefa continua, sem horários, para o "Atualizar agora" do Explorer)
+    [switch]$NoAutoUpdate
 )
 
 $ErrorActionPreference = 'Stop'
@@ -45,6 +48,7 @@ $ServiceId = 'KodeWebExplorer'
 # Conta própria do serviço, criada pelo Windows: sem senha e sem privilégios de administrador
 $ServiceAccount = "NT SERVICE\$ServiceId"
 $FirewallRule = 'KodeWeb Explorer Server'
+$UpdateTask = 'KodeWeb Explorer Server - Atualização'
 
 $Root = $PSScriptRoot
 $App = Join-Path $Root 'app'
@@ -223,6 +227,51 @@ function Show-Addresses {
     Write-Host ''
 }
 
+# Tarefa que roda o update.ps1 como sistema: todo dia de madrugada e depois de ligar o computador.
+# O update.ps1 fica na pasta do programa, onde o serviço não grava; o serviço só pode iniciar a tarefa.
+function Register-UpdateTask {
+    $existing = Get-ScheduledTask -TaskName $UpdateTask -ErrorAction SilentlyContinue
+    # A própria atualização reinstala o Server: a tarefa em andamento não é trocada
+    if ($existing -and $existing.State -eq 'Running') { return }
+    $script = Join-Path $Root 'update.ps1'
+    $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$script`""
+    $triggers = @()
+    if (-not $NoAutoUpdate) {
+        $daily = New-ScheduledTaskTrigger -Daily -At '03:30'
+        $daily.RandomDelay = 'PT1H'
+        $boot = New-ScheduledTaskTrigger -AtStartup
+        $boot.Delay = 'PT10M'
+        $triggers = @($daily, $boot)
+    }
+    $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable -AllowStartIfOnBatteries `
+        -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 1) -MultipleInstances IgnoreNew
+    $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+    $params = @{ TaskName = $UpdateTask; Action = $action; Settings = $settings; Principal = $principal; Force = $true
+        Description = 'Atualiza o KodeWeb Explorer Server pela última release do GitHub (update.ps1).' }
+    if ($triggers.Count) { $params.Trigger = $triggers }
+    Register-ScheduledTask @params | Out-Null
+
+    # Permissão de ler e iniciar a tarefa para a conta do serviço (botão "Atualizar agora" do Explorer)
+    $sid = (New-Object Security.Principal.NTAccount($ServiceAccount)).Translate([Security.Principal.SecurityIdentifier]).Value
+    $svc = New-Object -ComObject 'Schedule.Service'
+    $svc.Connect()
+    $task = $svc.GetFolder('\').GetTask($UpdateTask)
+    $sddl = $task.GetSecurityDescriptor(4)   # só a DACL; a SACL exigiria privilégio de auditoria
+    $ace = "(A;;GRGX;;;$sid)"
+    if ($sddl -notlike "*$ace*") {
+        # Permissões explícitas vêm antes das herdadas (ID): a nova entra no começo da DACL
+        $i = $sddl.IndexOf('(')
+        $sddl = if ($i -ge 0) { $sddl.Substring(0, $i) + $ace + $sddl.Substring($i) } else { $sddl + $ace }
+        $task.SetSecurityDescriptor($sddl, 0)
+    }
+}
+
+function Remove-UpdateTask {
+    if (Get-ScheduledTask -TaskName $UpdateTask -ErrorAction SilentlyContinue) {
+        Unregister-ScheduledTask -TaskName $UpdateTask -Confirm:$false
+    }
+}
+
 function Remove-ExistingService {
     if (-not (Get-Service $ServiceId -ErrorAction SilentlyContinue)) { return }
     Stop-Service $ServiceId -Force
@@ -279,6 +328,11 @@ switch ($Action) {
         Start-Service $ServiceId
         if (-not (Wait-Server)) { throw "O serviço não respondeu. Veja os registros em $(Join-Path $DataDir 'logs')" }
 
+        if (Test-Path -LiteralPath (Join-Path $Root 'update.ps1')) {
+            try { Register-UpdateTask }
+            catch { Write-Warning "A atualização automática não foi configurada: $($_.Exception.Message)" }
+        }
+
         Write-Host 'KodeWeb Explorer Server instalado.'
         Show-Addresses
         if (-not (Test-Path -LiteralPath (Join-Path $DataDir 'auth.enc'))) {
@@ -296,6 +350,7 @@ switch ($Action) {
         Assert-Admin
         Remove-ExistingService
         Get-NetFirewallRule -DisplayName $FirewallRule -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+        Remove-UpdateTask
         Write-Host "Serviço removido. Os dados continuam em $DataDir"
     }
 

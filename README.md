@@ -31,7 +31,7 @@ O resultado fica em `build/win32-x64/`.
 
 ### Instalador
 
-O GitHub Actions gera `KodeWeb-Explorer-Server-Setup-<versão>.exe` a cada push (artefato **windows-installer**) e o publica na release quando uma tag `v*` é criada. O assistente pergunta a pasta dos arquivos, o tipo de acesso (rede local ou somente este computador) e a porta, instala o Microsoft Visual C++ Redistributable se faltar e inicia o serviço. Para atualizar, execute o instalador novo: as respostas anteriores vêm preenchidas e os dados são mantidos.
+O GitHub Actions gera `KodeWeb-Explorer-Server-Setup-<versão>.exe` a cada push (artefato **windows-installer**) e o publica na release quando uma tag `v*` é criada. O assistente pergunta a pasta dos arquivos, o tipo de acesso (rede local ou somente este computador), a porta e se a atualização é automática, instala o Microsoft Visual C++ Redistributable se faltar e inicia o serviço. Para atualizar, execute o instalador novo: as respostas anteriores vêm preenchidas e os dados são mantidos.
 
 ### Atualização
 
@@ -50,6 +50,8 @@ O `update.ps1`, que vem no pacote, atualiza o Server pelo instalador da última 
 ```
 
 O resultado fica em `server-update.json` e o registro em `logs\update.log`, na pasta de dados.
+
+A tarefa agendada **KodeWeb Explorer Server - Atualização** roda o `update.ps1` como SYSTEM todo dia às 3h30 (com até 1 hora de espera aleatória) e 10 minutos depois de ligar o computador. O instalador pergunta se a atualização é automática; desligada, a tarefa continua criada, sem horários, para o botão Atualizar do Explorer poder executá-la. Pelo script, use `-NoAutoUpdate` no `install`. O serviço tem permissão só para executar essa tarefa, não para alterá-la.
 
 O instalador não tem assinatura digital. Na primeira execução, o Windows pode mostrar "O Windows protegeu o computador": clique em **Mais informações** e em **Executar assim mesmo**.
 
