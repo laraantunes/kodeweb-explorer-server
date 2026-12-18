@@ -137,6 +137,7 @@ function Get-ServerEnv([string]$PhpIniDir) {
         KWX_BIND                  = $(if ($LocalOnly) { '127.0.0.1' } else { '0.0.0.0' })
         KWX_APP                   = $App.Replace('\', '/')
         KODEWEB_EXPLORER_DATA_DIR = $DataDir.Replace('\', '/')
+        KWX_SERVER_ROOT           = $Root.Replace('\', '/')
         PHPRC                     = $PhpIniDir
         PHP_INI_SCAN_DIR          = ''
         TEMP                      = $tmp
