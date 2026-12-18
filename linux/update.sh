@@ -20,6 +20,8 @@ fi
 trap 'rm -f "${KWX_UPDATE_SELF:-}"' EXIT
 
 REPO=laraantunes/kodeweb-explorer-server
+# Outro endereço da API do GitHub (testes com uma API falsa)
+API=https://api.github.com
 ROOT=/opt/kodeweb-explorer-server
 CONF=/etc/kodeweb-explorer-server/install.conf
 CHECK=0
@@ -29,6 +31,7 @@ while [ $# -gt 0 ]; do
         --check) CHECK=1; shift ;;
         --tag) TAG=${2:-}; shift 2 ;;
         --repo) REPO=${2:-}; shift 2 ;;
+        --api) API=${2%/}; shift 2 ;;
         *) echo "Opção desconhecida: $1" >&2; exit 2 ;;
     esac
 done
@@ -90,7 +93,7 @@ version_key() {
 # Lê a release no GitHub: define REL_TAG, REL_VERSION, REL_URL, REL_NAME e REL_SHA
 get_release() {
     local url body code
-    if [ -n "$1" ]; then url="https://api.github.com/repos/$REPO/releases/tags/$1"; else url="https://api.github.com/repos/$REPO/releases/latest"; fi
+    if [ -n "$1" ]; then url="$API/repos/$REPO/releases/tags/$1"; else url="$API/repos/$REPO/releases/latest"; fi
     body=$(mktemp)
     code=$(curl -sS -L -o "$body" -w '%{http_code}' --max-time 30 \
         -H 'User-Agent: KodeWebExplorerServer-Updater' -H 'Accept: application/vnd.github+json' "$url") || code=0
@@ -211,7 +214,8 @@ if [ "$SETUP_CODE" -ne 0 ] && [ "$(installed_version)" = "$CURRENT" ]; then
     fi
 fi
 
-if test_server "$REL_VERSION"; then
+# Com a instalação falhando depois da troca, a versão nova já não respondeu (o server.sh esperou por ela)
+if [ "$SETUP_CODE" -eq 0 ] && test_server "$REL_VERSION"; then
     log "Server atualizado para $REL_VERSION."
     write_status updated latest "$REL_VERSION" from "$CURRENT"
     # Fica só o pacote da versão instalada

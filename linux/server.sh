@@ -248,12 +248,12 @@ do_install() {
     init_data
     write_units
     systemctl daemon-reload
-    systemctl enable --now "$SERVICE" >/dev/null
+    systemctl enable --now "$SERVICE" >/dev/null 2>&1
     wait_server || die "O serviço não respondeu. Veja: journalctl -u $SERVICE"
 
-    systemctl enable --now "$UPDATE_PATH" >/dev/null
+    systemctl enable --now "$UPDATE_PATH" >/dev/null 2>&1
     if [ "$AUTO_UPDATE" = 1 ]; then
-        systemctl enable --now "$UPDATE_TIMER" >/dev/null
+        systemctl enable --now "$UPDATE_TIMER" >/dev/null 2>&1
     else
         systemctl disable --now "$UPDATE_TIMER" >/dev/null 2>&1 || true
     fi
