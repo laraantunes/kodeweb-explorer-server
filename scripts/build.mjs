@@ -95,5 +95,8 @@ if (isWindows) {
   fs.mkdirSync(path.join(out, 'service'), { recursive: true });
   fs.copyFileSync(await download(versions.winsw), path.join(out, 'service', 'KodeWebExplorer.exe'));
   fs.copyFileSync(path.join(root, 'windows', 'server.ps1'), path.join(out, 'server.ps1'));
+  fs.copyFileSync(path.join(root, 'windows', 'update.ps1'), path.join(out, 'update.ps1'));
 }
+// Version of the package, read by update.ps1 to compare with the latest release
+fs.writeFileSync(path.join(out, 'VERSION'), JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version + '\n');
 console.log(`Pronto: ${out}`);

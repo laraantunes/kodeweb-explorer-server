@@ -33,6 +33,24 @@ O resultado fica em `build/win32-x64/`.
 
 O GitHub Actions gera `KodeWeb-Explorer-Server-Setup-<versão>.exe` a cada push (artefato **windows-installer**) e o publica na release quando uma tag `v*` é criada. O assistente pergunta a pasta dos arquivos, o tipo de acesso (rede local ou somente este computador) e a porta, instala o Microsoft Visual C++ Redistributable se faltar e inicia o serviço. Para atualizar, execute o instalador novo: as respostas anteriores vêm preenchidas e os dados são mantidos.
 
+### Atualização
+
+O `update.ps1`, que vem no pacote, atualiza o Server pelo instalador da última release, sem janelas:
+
+1. Compara a versão instalada (arquivo `VERSION`) com a última release do GitHub.
+2. Baixa o instalador e confere o SHA-256 informado pelo GitHub; sem ele, não instala.
+3. Guarda o instalador da versão atual e instala a nova, mantendo a pasta, o acesso, a porta e os dados.
+4. Confere se o Explorer voltou a responder. Se não, reinstala a versão anterior.
+
+```powershell
+# Como administrador, na pasta do Server (C:\Program Files\KodeWeb Explorer Server)
+.\update.ps1            # atualiza se houver versão nova
+.\update.ps1 -Check     # só verifica
+.\update.ps1 -Tag v1.0.2-test.1   # instala uma release específica (testes)
+```
+
+O resultado fica em `server-update.json` e o registro em `logs\update.log`, na pasta de dados.
+
 O instalador não tem assinatura digital. Na primeira execução, o Windows pode mostrar "O Windows protegeu o computador": clique em **Mais informações** e em **Executar assim mesmo**.
 
 ### Script

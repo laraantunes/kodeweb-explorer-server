@@ -193,6 +193,21 @@ var
   Code: Integer;
 begin
   Result := '';
+  // Sem janelas (atualização pelo update.ps1): vale o que foi respondido na instalação anterior.
+  // Faltando algo, nada é apagado e o instalador termina com erro.
+  if WizardSilent then
+  begin
+    if (Trim(FilesPage.Values[0]) = '') or not DirExists(FilesPage.Values[0]) then
+    begin
+      Result := 'A pasta dos arquivos da instalação anterior não foi encontrada: ' + FilesPage.Values[0];
+      Exit;
+    end;
+    if NeedsVCRedist then
+    begin
+      Result := 'Falta o Microsoft Visual C++ Redistributable (x64).';
+      Exit;
+    end;
+  end;
   Exec('powershell.exe', '-NoProfile -Command "Stop-Service KodeWebExplorer -ErrorAction SilentlyContinue"',
     '', SW_HIDE, ewWaitUntilTerminated, Code);
 end;
