@@ -2,7 +2,7 @@
 
 O [KodeWeb Explorer](https://github.com/laraantunes/kodewebexplorer) como serviço do sistema, com o [FrankenPHP](https://frankenphp.dev) embutido. Não precisa de XAMPP, Apache nem PHP instalado: o Explorer inicia com o computador e fica disponível pelo navegador na rede local ou por um túnel, como o [Tailscale](https://tailscale.com).
 
-> **Estado:** em desenvolvimento. Windows com instalador, ainda em testes. O Linux está nos planos.
+> **Estado:** em desenvolvimento. Windows com instalador e Linux com systemd (x64 e arm64), ainda em testes.
 
 ## O que vem no pacote
 
@@ -11,8 +11,9 @@ O [KodeWeb Explorer](https://github.com/laraantunes/kodewebexplorer) como servi�
 | `app/` | KodeWeb Explorer (v3.0.0-ex ou mais novo, com o Modo TV) |
 | `runtime/` | FrankenPHP (PHP + servidor web Caddy) |
 | `config/` | `Caddyfile` e `php.ini` |
-| `service/` | [WinSW](https://github.com/winsw/winsw), que registra o serviço no Windows |
-| `server.ps1` | Instala, remove e controla o serviço |
+| `service/` | [WinSW](https://github.com/winsw/winsw), que registra o serviço no Windows (só no Windows) |
+| `server.ps1` / `server.sh` | Instala, remove e controla o serviço |
+| `update.ps1` / `update.sh` | Atualiza o Server inteiro pela última release |
 
 As versões e os hashes SHA-256 de cada download ficam em [versions.json](versions.json). O build confere cada hash antes de usar o arquivo.
 
@@ -104,13 +105,41 @@ Para mudar uma opção, execute `install` de novo com os valores novos. O usuár
 - **Unidades de rede mapeadas** (`Z:`) não aparecem para serviços. Use o caminho completo, como `\\servidor\pasta`.
 - **Pasta de dados** acessível só para administradores e para o serviço, porque guarda a senha e a chave de criptografia.
 - **Terminal** começa como "Somente no próprio servidor". É possível mudar em **Opções › Ambiente**.
-- **Atualizações do Explorer** pelas Opções continuam funcionando: só a pasta `app/` pode ser alterada pelo serviço.
+- **Atualizações** pelo botão das Opções do Explorer atualizam o Server inteiro, pela tarefa agendada (veja [Atualização](#atualização)).
 - **Registros** ficam em `logs/`, na pasta de dados.
 
 ### Atenção
 
 - **Lixeira em outro disco:** se `-Files` estiver em outra unidade, excluir um item copia o conteúdo para a pasta de dados. Com pastas grandes, isso demora e ocupa espaço no disco dos dados. Nesse caso, prefira `-DataDir` na mesma unidade dos arquivos, mas **fora** da pasta mostrada pelo Explorer.
 - **Acesso de fora de casa:** não abra a porta no roteador. Use o Tailscale ou outro túnel.
+
+## Linux
+
+Requisitos: systemd, `curl` e x64 ou arm64. O PHP e o servidor web vêm no pacote.
+
+O GitHub Actions gera `kodeweb-explorer-server-<versão>-linux-x64.tar.gz` e `-linux-arm64.tar.gz` e os publica na release junto do instalador do Windows.
+
+```bash
+tar -xzf kodeweb-explorer-server-*-linux-x64.tar.gz
+cd kodeweb-explorer-server
+sudo ./server.sh install --files /srv/arquivos
+```
+
+| Opção | Para quê |
+|---|---|
+| `--files` | Pasta que o Explorer mostra |
+| `--port` | Porta, 8082 por padrão |
+| `--local-only` | Aceita acesso só deste computador (o Tailscale Serve e outros túneis continuam funcionando) |
+| `--user` | Usuário do serviço. Por padrão, `kodeweb-explorer`, criado pela instalação, sem login. Para mostrar uma pasta pessoal, use o seu usuário |
+| `--data` | Pasta de dados, `/var/lib/kodeweb-explorer` por padrão |
+| `--no-auto-update` | Desliga a atualização automática (o botão Atualizar do Explorer continua funcionando) |
+
+Outros comandos: `sudo ./server.sh uninstall`, `start`, `stop`, `restart`, `status` e `./server.sh run --files <pasta>`, que roda no terminal sem instalar.
+
+- O programa fica em `/opt/kodeweb-explorer-server` (só o root grava), as respostas da instalação em `/etc/kodeweb-explorer-server` e os dados em `/var/lib/kodeweb-explorer` (só o usuário do serviço acessa).
+- **Atualização:** o `kodeweb-explorer-update.timer` roda o `update.sh` como root todo dia às 3h30 (com até 1 hora de espera aleatória) e 10 minutos depois de ligar. O botão Atualizar do Explorer cria o arquivo `update-request` na pasta de dados, e o `kodeweb-explorer-update.path` inicia a mesma atualização. O pacote novo é conferido pelo SHA-256 do GitHub; a versão anterior fica em `/opt/kodeweb-explorer-server.previous` e volta se a nova não responder. O resultado fica em `server-update.json` e o registro em `logs/update.log`, na pasta de dados.
+- **Registros do serviço:** `journalctl -u kodeweb-explorer`.
+- Com o `ufw` ativo, libere a porta: `sudo ufw allow 8082/tcp`.
 
 ## Licença
 
