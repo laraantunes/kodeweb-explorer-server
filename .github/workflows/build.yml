@@ -52,6 +52,7 @@ jobs:
           name: windows-installer
           path: build/KodeWeb-Explorer-Server-Setup-*.exe
           if-no-files-found: error
+          retention-days: 1
 
   linux:
     runs-on: ubuntu-latest
@@ -79,6 +80,7 @@ jobs:
           name: linux-packages
           path: build/kodeweb-explorer-server-*.tar.gz
           if-no-files-found: error
+          retention-days: 1
 
   publish:
     needs: [windows, linux]
