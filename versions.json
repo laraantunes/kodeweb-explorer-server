@@ -1,8 +1,8 @@
 {
   "explorer": {
-    "version": "v3.3.2-ex",
-    "url": "https://github.com/laraantunes/kodewebexplorer/releases/download/v3.3.2-ex/kodeweb-explorer-release.zip",
-    "sha256": "5788d72e9bc15febf8fb32e9f21d8a29002bbe000276d869e3a04e98fb177c0e"
+    "version": "v3.4.0-ex",
+    "url": "https://github.com/laraantunes/kodewebexplorer/releases/download/v3.4.0-ex/kodeweb-explorer-release.zip",
+    "sha256": "d1988c43788e96c788d995f323d3011660207bfbca236b42eebb9b6803963225"
   },
   "frankenphp": {
     "version": "v1.14.1",
